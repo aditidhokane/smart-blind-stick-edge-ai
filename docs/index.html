@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Blind Stick Edge-AI Simulator — Live Demo | Aditi Dhokane</title>
+  <meta name="description" content="Interactive edge-AI assistive navigation simulator fusing YOLOv5 detections, ultrasonic distance, and IR proximity triggers into directional audio alerts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:#FAF9F5; --bg-alt:#F2EFE9; --surface:#FFFFFF; --ink:#16181A; --ink-2:#484E54;
+      --muted:#686F76; --line:rgba(22,24,26,0.12); --line-strong:rgba(22,24,26,0.22);
+      --accent:#0F5C4D; --accent-hover:#0B463B; --accent-soft:rgba(15,92,77,0.09);
+      --warm:#9B4326; --warm-soft:rgba(155,67,38,0.12); --on-accent:#FAF9F5;
+      --serif:'Instrument Serif',Georgia,serif; --sans:'Plus Jakarta Sans',-apple-system,sans-serif;
+      --mono:'JetBrains Mono',ui-monospace,monospace; --shadow:0 10px 30px rgba(22,24,26,0.06);
+    }
+    [data-theme="dark"] {
+      --bg:#111314; --bg-alt:#16191B; --surface:#1B1F22; --ink:#F2F0EB; --ink-2:#C2C7CC;
+      --muted:#939AA1; --line:rgba(242,240,235,0.12); --line-strong:rgba(242,240,235,0.24);
+      --accent:#52B19C; --accent-hover:#6BC4B0; --accent-soft:rgba(82,177,156,0.13);
+      --warm:#E38562; --warm-soft:rgba(227,133,98,0.16); --on-accent:#0E1513;
+      --shadow:0 12px 34px rgba(0,0,0,0.35);
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none} button,input,select{font-family:inherit;color:inherit}
+    header{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:var(--bg)}
+    .container{max-width:1120px;margin:0 auto;padding:0 22px}
+    .nav{height:64px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:.92rem}
+    .mono-badge{width:32px;height:32px;border-radius:6px;background:var(--ink);color:var(--bg);font-family:var(--serif);display:inline-flex;align-items:center;justify-content:center}
+    .nav-links{display:flex;align-items:center;gap:14px;font-size:.84rem;color:var(--ink-2)}
+    .nav-links a:hover{color:var(--accent)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 15px;border-radius:6px;font-size:.84rem;font-weight:600;border:1px solid transparent;cursor:pointer;transition:180ms;white-space:nowrap}
+    .btn-primary{background:var(--accent);color:var(--on-accent)} .btn-primary:hover{background:var(--accent-hover)}
+    .btn-outline{background:transparent;border-color:var(--line-strong);color:var(--ink)} .btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+    .btn-sm{padding:6px 11px;font-size:.78rem}
+    .hero{padding:40px 0 28px;border-bottom:1px solid var(--line)}
+    .kicker{font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--warm);margin:0 0 10px}
+    h1{font-family:var(--serif);font-size:clamp(2.2rem,4.4vw,3.3rem);font-weight:400;line-height:1.05;margin:0 0 12px}
+    h1 em{font-style:italic;color:var(--accent)}
+    .subtitle{max-width:68ch;margin:0;font-size:.96rem;color:var(--ink-2)}
+    main{padding:28px 0 60px}
+    .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:24px;align-items:start}
+    .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:var(--shadow)}
+    .panel-title{font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+    canvas{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line);background:var(--bg-alt);cursor:crosshair}
+    .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+    .chip{padding:6px 11px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;font-size:.76rem;color:var(--ink-2);cursor:pointer}
+    .chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+    .alert-banner{padding:16px 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg-alt);margin-bottom:16px}
+    .alert-banner.critical{border-color:var(--warm);background:var(--warm-soft)}
+    .alert-banner.warning{border-color:var(--accent);background:var(--accent-soft)}
+    .alert-label{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;color:var(--muted)}
+    .alert-banner.critical .alert-label{color:var(--warm)}
+    .alert-banner.warning .alert-label{color:var(--accent)}
+    .alert-msg{font-family:var(--serif);font-size:1.55rem;line-height:1.2;margin:0}
+    .field{margin-bottom:12px}
+    .field label{display:flex;justify-content:space-between;font-size:.8rem;font-weight:600;color:var(--ink-2);margin-bottom:5px}
+    .field input[type="range"]{width:100%;accent-color:var(--accent)}
+    .field select{width:100%;padding:8px 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg);font-size:.84rem}
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);margin-bottom:12px;font-size:.84rem;font-weight:500}
+    .haz-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+    .haz-item{padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);display:flex;justify-content:space-between;align-items:center;font-size:.82rem}
+    .haz-meta{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+    .metrics{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+    .metrics strong{color:var(--accent)}
+    footer{border-top:1px solid var(--line);padding:22px 0;font-size:.8rem;color:var(--muted);text-align:center}
+    @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="https://aditidhokane.github.io/" class="brand"><span class="mono-badge">AD</span><span>Smart Blind Stick · Edge AI</span></a>
+      <div class="nav-links">
+        <a href="https://aditidhokane.github.io/">← Portfolio</a>
+        <a href="https://github.com/aditidhokane/smart-blind-stick-edge-ai" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <button type="button" id="theme-btn" class="btn btn-outline btn-sm">Theme</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <p class="kicker">Published Research · Live Edge-AI Simulator · 04</p>
+      <h1>Smart Blind Stick <em>Sensor Fusion</em></h1>
+      <p class="subtitle">
+        Click anywhere on the walkway radar to place an obstacle — test how <strong>YOLOv5 detections</strong>,
+        <strong>ultrasonic depth</strong>, and <strong>IR proximity overrides</strong> fuse conservatively into
+        prioritized <code>left</code> / <code>ahead</code> / <code>right</code> directional audio alerts inside a <strong>200ms</strong> edge budget.
+      </p>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="grid">
+      <section class="panel">
+        <div class="panel-title"><span>Top-Down Walkway Radar (click to move obstacle)</span><span id="lat-badge" style="color:var(--accent);">0.05 ms / 200 ms</span></div>
+        <canvas id="radar" width="640" height="400"></canvas>
+        <div class="chips">
+          <button type="button" class="chip" data-sc="clear">Clear Walkway</button>
+          <button type="button" class="chip" data-sc="person">Person on Left</button>
+          <button type="button" class="chip" data-sc="car">Critical Car Ahead (95 cm)</button>
+          <button type="button" class="chip" data-sc="ir">IR Curb / Drop Hazard</button>
+        </div>
+        <div class="metrics">
+          <span>Zones: <strong>Left &lt; 0.35 · Ahead · Right &gt; 0.65</strong></span>
+          <span>Fusion: <strong>Conservative min(ultrasonic, blend)</strong></span>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="alert-banner" id="alert-box">
+          <div class="alert-label" id="alert-label">Audio Output · Standby</div>
+          <p class="alert-msg" id="alert-msg">Path clear — no alert triggered.</p>
+        </div>
+
+        <button type="button" id="speak-btn" class="btn btn-primary btn-sm" style="width:100%;margin-bottom:14px;">Speak Alert (Browser TTS)</button>
+
+        <div class="field">
+          <label for="obj-label">Detected Object (YOLOv5 class)</label>
+          <select id="obj-label">
+            <option value="car">car (risk weight 1.35)</option>
+            <option value="bicycle">bicycle (risk weight 1.20)</option>
+            <option value="person" selected>person (risk weight 1.05)</option>
+            <option value="stairs">stairs (risk weight 1.35)</option>
+            <option value="chair">chair (risk weight 0.95)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label><span>Ultrasonic sensor distance</span><span id="us-val">130 cm</span></label>
+          <input id="us-slider" type="range" min="30" max="400" step="5" value="130" />
+        </div>
+        <div class="field">
+          <label><span>YOLOv5 confidence</span><span id="conf-val">0.88</span></label>
+          <input id="conf-slider" type="range" min="0.2" max="0.99" step="0.01" value="0.88" />
+        </div>
+        <label class="toggle-row">
+          <span>IR Proximity / Curb Trigger</span>
+          <input id="ir-toggle" type="checkbox" style="width:18px;height:18px;accent-color:var(--warm);" />
+        </label>
+
+        <p class="panel-title"><span>Prioritized Hazards</span></p>
+        <div class="haz-list" id="haz-list"></div>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">Built by <strong>Aditi Dhokane</strong> · Published Research · Python pipeline &amp; tests at <a href="https://github.com/aditidhokane/smart-blind-stick-edge-ai" style="color:var(--accent);text-decoration:underline;">github.com/aditidhokane/smart-blind-stick-edge-ai</a></div>
+  </footer>
+
+  <script>
+    const RISK = { car:1.35, bicycle:1.20, person:1.05, stairs:1.35, chair:0.95 };
+    const canvas = document.getElementById('radar');
+    const ctx = canvas.getContext('2d');
+    let obstacle = { active: true, xNorm: 0.50, distCm: 130 };
+    let lastAlertMsg = '';
+
+    const dirFor = x => x < 0.35 ? 'left' : x > 0.65 ? 'right' : 'ahead';
+    const sevFor = d => d <= 100 ? 'critical' : d <= 220 ? 'warning' : 'advisory';
+    const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+    function computeFusion() {
+      const t0 = performance.now();
+      const us = Number(document.getElementById('us-slider').value);
+      const conf = Number(document.getElementById('conf-slider').value);
+      const label = document.getElementById('obj-label').value;
+      const ir = document.getElementById('ir-toggle').checked;
+      document.getElementById('us-val').textContent = us + ' cm';
+      document.getElementById('conf-val').textContent = conf.toFixed(2);
+
+      const hazards = [];
+      if (ir) {
+        const d = Math.min(us, 60);
+        hazards.push({ label:'immediate obstacle', direction:'ahead', dist:d, severity:'critical', source:'ir_sensor', score:10.0 });
+      }
+      if (us <= 180 && !(obstacle.active && dirFor(obstacle.xNorm)==='ahead' && conf >= 0.45)) {
+        hazards.push({ label:'obstacle', direction:'ahead', dist:us, severity:sevFor(us), source:'ultrasonic', score:+(300/Math.max(us,20)).toFixed(2) });
+      }
+      if (obstacle.active && conf >= 0.45) {
+        const dir = dirFor(obstacle.xNorm);
+        const visionDist = obstacle.distCm;
+        let dist = visionDist, source = 'yolov5';
+        if (dir === 'ahead') {
+          const blended = 0.7 * us + 0.3 * visionDist;
+          dist = Math.round(Math.min(us, blended) * 10) / 10;
+          source = 'yolov5+ultrasonic';
+        }
+        const weight = RISK[label] || 1;
+        const boost = dir === 'ahead' ? 1.25 : 1;
+        hazards.push({ label, direction:dir, dist, severity:sevFor(dist), source, score:+((250/Math.max(dist,20))*weight*boost*conf).toFixed(2) });
+      }
+      hazards.sort((a,b) => b.score - a.score);
+      const latency = Math.max(0.01, performance.now() - t0);
+      return { hazards, latency };
+    }
+
+    function formatAlert(h) {
+      const distStr = h.dist < 100 ? `${Math.round(h.dist)} centimeters` : `${(h.dist/100).toFixed(1)} meters`;
+      const pre = h.severity === 'critical' ? 'Stop! ' : h.severity === 'warning' ? 'Caution: ' : '';
+      const d = h.direction === 'ahead' ? 'ahead' : `on your ${h.direction}`;
+      return `${pre}${h.label.charAt(0).toUpperCase() + h.label.slice(1)} ${d}, ${distStr}.`;
+    }
+
+    function drawAndRender() {
+      const { hazards, latency } = computeFusion();
+      document.getElementById('lat-badge').textContent = `${latency.toFixed(2)} ms / 200 ms budget`;
+
+      const box = document.getElementById('alert-box');
+      const aLbl = document.getElementById('alert-label');
+      const aMsg = document.getElementById('alert-msg');
+      if (!hazards.length) {
+        box.className = 'alert-banner'; aLbl.textContent = 'Audio Output · Clear';
+        aMsg.textContent = 'Path clear — no hazard detected.'; lastAlertMsg = '';
+      } else {
+        const top = hazards[0];
+        lastAlertMsg = formatAlert(top);
+        box.className = `alert-banner ${top.severity}`;
+        aLbl.textContent = `Audio Output · ${top.severity.toUpperCase()} (${top.source})`;
+        aMsg.textContent = lastAlertMsg;
+      }
+
+      const hList = document.getElementById('haz-list'); hList.innerHTML = '';
+      if (!hazards.length) hList.innerHTML = '<div class="haz-item" style="color:var(--muted);">No hazards above confidence threshold (0.45).</div>';
+      hazards.forEach(h => {
+        const el = document.createElement('div'); el.className = 'haz-item';
+        el.innerHTML = `<div><strong>${h.label}</strong> <span class="haz-meta">(${h.direction} · ${h.source})</span></div><div class="haz-meta">${h.dist} cm · score ${h.score}</div>`;
+        hList.appendChild(el);
+      });
+
+      // Draw radar canvas
+      const w = canvas.width, h = canvas.height;
+      const bg = cssVar('--bg-alt'), line = cssVar('--line-strong'), accent = cssVar('--accent'), warm = cssVar('--warm'), ink = cssVar('--ink'), muted = cssVar('--muted');
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      // Zone dividers (Left 35% | Ahead 30% | Right 35%)
+      ctx.setLineDash([5,5]); ctx.strokeStyle = line; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(w*0.35, 0); ctx.lineTo(w*0.35, h); ctx.moveTo(w*0.65, 0); ctx.lineTo(w*0.65, h); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Distance arcs from user at bottom center
+      const ux = w / 2, uy = h - 30;
+      [100, 220, 350].forEach(cm => {
+        const r = (cm / 400) * (h - 55);
+        ctx.strokeStyle = cm === 100 ? warm : line;
+        ctx.beginPath(); ctx.arc(ux, uy, r, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = muted; ctx.font = '11px monospace'; ctx.fillText(`${cm}cm`, ux + 6, uy - r + 13);
+      });
+
+      // Zone labels
+      ctx.fillStyle = muted; ctx.font = '12px monospace';
+      ctx.fillText('LEFT', 22, 24); ctx.fillText('AHEAD', w/2 - 22, 24); ctx.fillText('RIGHT', w - 60, 24);
+
+      // User / Smart Stick node
+      ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(ux, uy, 10, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = ink; ctx.font = '11px sans-serif'; ctx.fillText('User + Smart Stick', ux - 48, uy + 24);
+
+      // Draw obstacle
+      if (obstacle.active) {
+        const ox = obstacle.xNorm * w;
+        const oy = uy - (obstacle.distCm / 400) * (h - 55);
+        const sev = sevFor(hazards[0]?.dist ?? obstacle.distCm);
+        ctx.fillStyle = sev === 'critical' ? warm : accent;
+        ctx.beginPath(); ctx.arc(ox, oy, 14, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px monospace'; ctx.textAlign='center';
+        ctx.fillText(document.getElementById('obj-label').value.slice(0,3).toUpperCase(), ox, oy+3);
+        ctx.textAlign='left';
+      }
+    }
+
+    canvas.addEventListener('click', e => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      const dist = Math.round(Math.max(30, Math.min(380, ((1 - y) * 380))));
+      obstacle = { active: true, xNorm: Math.max(0.05, Math.min(0.95, x)), distCm: dist };
+      if (dirFor(obstacle.xNorm) === 'ahead') document.getElementById('us-slider').value = dist;
+      drawAndRender();
+    });
+
+    document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+      const sc = c.dataset.sc;
+      document.getElementById('ir-toggle').checked = false;
+      if (sc === 'clear') { obstacle.active = false; document.getElementById('us-slider').value = 380; }
+      if (sc === 'person') { obstacle = { active:true, xNorm:0.20, distCm:165 }; document.getElementById('obj-label').value='person'; document.getElementById('us-slider').value=310; }
+      if (sc === 'car') { obstacle = { active:true, xNorm:0.50, distCm:140 }; document.getElementById('obj-label').value='car'; document.getElementById('us-slider').value=95; }
+      if (sc === 'ir') { obstacle.active = false; document.getElementById('us-slider').value=55; document.getElementById('ir-toggle').checked=true; }
+      drawAndRender();
+    }));
+
+    ['obj-label','us-slider','conf-slider','ir-toggle'].forEach(id => document.getElementById(id).addEventListener('input', drawAndRender));
+    document.getElementById('speak-btn').addEventListener('click', () => {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(lastAlertMsg || 'Path clear.'));
+    });
+    document.getElementById('theme-btn').addEventListener('click', () => {
+      const root = document.documentElement;
+      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      drawAndRender();
+    });
+    drawAndRender();
+  </script>
+</body>
+</html>
